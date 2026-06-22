@@ -1,0 +1,23 @@
+﻿services:
+  postgres:
+    image: postgres:16
+    container_name: stackpulse_postgres
+    environment:
+      POSTGRES_DB: stackpulse
+      POSTGRES_USER: stackpulse_user
+      POSTGRES_PASSWORD: stackpulse_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - stackpulse_postgres_data:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer
+    container_name: stackpulse_adminer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+
+volumes:
+  stackpulse_postgres_data:
