@@ -2,7 +2,7 @@
 import pandas as pd
 from app.common.database import engine
 
-INPUT_PATH = Path("data/raw/stackoverflow_tags.csv")
+INPUT_PATH = Path("data/processed/stackoverflow_tags_clean.csv")
 TABLE_NAME = "stackoverflow_tags"
 
 

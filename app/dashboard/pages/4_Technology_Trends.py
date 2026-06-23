@@ -1,6 +1,9 @@
 ﻿import streamlit as st
+from app.common.ui import load_global_styles
 import plotly.express as px
-from app.common.analytics_queries import get_top_tags, get_tag_summary
+import pandas as pd
+from app.common.api_client import api_get
+from app.common.system_settings import get_setting
 
 st.set_page_config(
     page_title="Technology Trends | StackPulse",
@@ -8,39 +11,59 @@ st.set_page_config(
     layout="wide"
 )
 
+load_global_styles()
+
 st.title("Technology Trends")
 st.subheader("Stack Overflow Tags Analytics")
 
 st.write(
     """
-    This module analyzes the most used technologies in Stack Overflow based on public BigQuery data.
-    The data was extracted, stored locally and loaded into PostgreSQL.
+    This module consumes analytics data from the StackPulse FastAPI backend.
     """
 )
 
-summary = get_tag_summary()
+try:
+    summary = api_get("/analytics/summary")
+except Exception as error:
+    st.error(f"API connection error: {error}")
+    st.stop()
 
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    st.metric("Tags Loaded", f"{summary['total_tags']:,}")
+    st.metric("Tags Loaded", f"{summary.get('total_tags', 0):,}")
 
 with col2:
-    st.metric("Total Questions", f"{summary['total_questions']:,}")
+    st.metric("Total Questions", f"{summary.get('total_questions', 0):,}")
 
 with col3:
-    st.metric("Top Tag Questions", f"{summary['max_questions']:,}")
+    st.metric("Top Tag Questions", f"{summary.get('max_questions', 0):,}")
 
 with col4:
-    st.metric("Average Questions per Tag", f"{summary['avg_questions']:,.2f}")
+    st.metric("Average Questions per Tag", f"{summary.get('avg_questions', 0):,.2f}")
 
 st.divider()
 
-limit = st.slider("Number of tags to display", min_value=5, max_value=50, value=20, step=5)
+limit = st.slider(
+    "Number of tags to display",
+    min_value=5,
+    max_value=100,
+    value=int(get_setting("top_tags_display_limit", "20")),
+    step=5
+)
 
-df = get_top_tags(limit)
+try:
+    response = api_get("/analytics/top-tags", params={"limit": limit})
+    df = pd.DataFrame(response.get("records", []))
+except Exception as error:
+    st.error(f"API connection error: {error}")
+    st.stop()
 
 st.markdown("### Top Stack Overflow Tags")
+
+if df.empty:
+    st.warning("No data available.")
+    st.stop()
 
 fig = px.bar(
     df,
@@ -58,7 +81,8 @@ fig.update_layout(
 
 fig.update_traces(texttemplate="%{text:,}", textposition="outside")
 
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 st.markdown("### Data Table")
-st.dataframe(df, use_container_width=True)
+st.dataframe(df, width="stretch")
+

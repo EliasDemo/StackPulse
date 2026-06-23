@@ -1,6 +1,7 @@
 ﻿import pandas as pd
 from app.common.pipeline_logger import start_pipeline_run, finish_pipeline_run
 from pipelines.extract.extract_stackoverflow_tags import extract_stackoverflow_tags
+from pipelines.transform.transform_stackoverflow_tags import transform_stackoverflow_tags
 from pipelines.load.load_tags_to_postgres import load_tags_to_postgres
 
 
@@ -12,9 +13,10 @@ def run_stackoverflow_tags_pipeline(limit: int = 1000) -> dict:
 
     try:
         extract_stackoverflow_tags(limit=limit)
+        transform_stackoverflow_tags()
         load_tags_to_postgres()
 
-        df = pd.read_csv("data/raw/stackoverflow_tags.csv")
+        df = pd.read_csv("data/processed/stackoverflow_tags_clean.csv")
         records_processed = len(df)
 
         finish_pipeline_run(
